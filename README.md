@@ -2,7 +2,6 @@
 
 ![Windows PowerShell 5.1](https://img.shields.io/badge/PowerShell-5.1-224E85)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-235477)
-![Offline replay](https://img.shields.io/badge/Paper_replay-CPU_only-00685B)
 ![Version 8](https://img.shields.io/badge/Research_code-v8-8B411E)
 
 
