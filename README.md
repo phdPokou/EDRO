@@ -4,8 +4,6 @@
 ![Offline replay](https://img.shields.io/badge/Paper_replay-CPU_only-00685B)
 ![Version 8](https://img.shields.io/badge/Research_code-v8-8B411E)
 
-**Frédy Pokou** · [Manuscript source](EDRO_V8_ORL.tex) · [Run the paper replay](#quick-start) · [Interpret the results](#reading-the-results) · [Run local models](#optional-local-inference)
-
 How much can we reduce an adversary’s budget before a group must change its worst-case rating? This repository studies a platform that selects an answer and forecasts how a panel will rate it. The same approval probabilities drive one logistic calibration step and determine the resulting prediction loss.
 
 **Start with `python run8.py paper`.** The archived decisions and judgments are included. This mode requires no GPU, model weights, TeX installation or network connection after installing the Python dependencies.
