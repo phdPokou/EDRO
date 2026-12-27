@@ -1,4 +1,4 @@
-# EDRO · Saturation of label budgets after one logistic calibration step
+# EDRO · Extreme approval rates near saturation after one logistic update
 
 ![Windows PowerShell 5.1](https://img.shields.io/badge/PowerShell-5.1-224E85)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-235477)
