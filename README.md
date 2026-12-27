@@ -1,12 +1,14 @@
 # EDRO · Saturation of label budgets after one logistic calibration step
 
+![Windows PowerShell 5.1](https://img.shields.io/badge/PowerShell-5.1-224E85)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-235477)
 ![Offline replay](https://img.shields.io/badge/Paper_replay-CPU_only-00685B)
 ![Version 8](https://img.shields.io/badge/Research_code-v8-8B411E)
 
+
 How much can we reduce an adversary’s budget before a group must change its worst-case rating? This repository studies a platform that selects an answer and forecasts how a panel will rate it. The same approval probabilities drive one logistic calibration step and determine the resulting prediction loss.
 
-**Start with `python run8.py paper`.** The archived decisions and judgments are included. This mode requires no GPU, model weights, TeX installation or network connection after installing the Python dependencies.
+**Start with [Windows PowerShell 5.1](#quick-start).** The archived decisions and judgments are included. This mode requires no GPU, model weights, TeX installation or network connection after installing the Python dependencies.
 
 ## The decision problem
 
@@ -32,9 +34,92 @@ The characterization assumes fixed group shares, row norms at most one, a common
 
 ## Quick start
 
-Run from the directory containing [run8.py](run8.py). The offline replay was checked with Python 3.12.16 and the versions in [requirements.txt](requirements.txt).
+### 1. Replay the paper on Windows PowerShell 5.1
 
-**Linux or macOS**
+**Choose your starting point.** Each PowerShell block runs independently. You can paste it into a new console without activating a virtual environment.
+
+- **Original V8 ZIP.** Save `EDRO_V8_Pipeline.zip` in your Downloads folder. If your browser added a suffix such as `(1)`, adjust the ZIP filename in the first block. The SHA-256 check applies only to the original release. GitHub’s automatically generated source ZIP has a different hash.
+- **Cloned repository or existing installation.** Open PowerShell in the folder containing [run8.py](run8.py). The block uses the current checkout and skips extraction. If you already extracted V8 to `Downloads\EDRO_V8_FINAL`, the block also detects it from another directory.
+- **Python.** The default interpreter is the existing V6.1 audit environment under `Downloads\EDRO_V6_AUDIT`. A project-local `.venv` takes priority. For a first installation with the Windows Python launcher and Python 3.12, expand the setup instructions below.
+
+<details>
+<summary>First installation only · Create a Python environment from a checkout</summary>
+
+Run this once from the repository root. This step downloads the pinned dependencies. The subsequent replay works offline.
+
+```powershell
+& {
+    $ErrorActionPreference = 'Stop'
+    if (-not (Test-Path -LiteralPath '.\requirements.txt' -PathType Leaf)) {
+        throw 'Open PowerShell in the extracted repository root.'
+    }
+    if (Test-Path -LiteralPath '.\.venv') { throw 'Existing .venv found. Check it before continuing.' }
+    py -3.12 -m venv .venv
+    if ($LASTEXITCODE -ne 0) { throw 'Could not create the virtual environment.' }
+    $python = Join-Path $PWD '.venv\Scripts\python.exe'
+    & $python -m pip install -r .\requirements.txt
+    if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed.' }
+}
+```
+
+</details>
+
+**Copy and paste this block to reproduce the manuscript results.** It runs without loading any LLM. It preserves existing work directories and caches.
+
+```powershell
+& {
+    $ErrorActionPreference = 'Stop'
+    $downloads = Join-Path $env:USERPROFILE 'Downloads'
+    $zip = Join-Path $downloads 'EDRO_V8_Pipeline.zip'
+    $root = Join-Path $downloads 'EDRO_V8_FINAL'
+    $python = Join-Path $downloads 'EDRO_V6_AUDIT\.venv\Scripts\python.exe'
+
+    Write-Host "=== EDRO V8 PREFLIGHT ===" -ForegroundColor Cyan
+    if (Test-Path -LiteralPath '.\run8.py' -PathType Leaf) {
+        $root = $PWD.Path
+    } elseif (-not (Test-Path -LiteralPath $root)) {
+        if (-not (Test-Path -LiteralPath $zip -PathType Leaf)) {
+            throw "Missing archive $zip. Check the filename or open the repository root."
+        }
+        $expected = 'e8d561c4f15d16221da537a9dee1fc5fe2a5ee8a15e1b63500370278076964be'
+        $actual = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
+        if ($actual -ne $expected) { throw 'SHA-256 mismatch. Extraction cancelled.' }
+        Write-Host 'SHA-256 V8 PASS' -ForegroundColor Green
+        Expand-Archive -LiteralPath $zip -DestinationPath $root -ErrorAction Stop
+    }
+
+    $localPython = Join-Path $root '.venv\Scripts\python.exe'
+    if (Test-Path -LiteralPath $localPython -PathType Leaf) { $python = $localPython }
+    $entry = Join-Path $root 'run8.py'
+    foreach ($path in @($entry, $python)) {
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing file $path" }
+        Write-Host "[OK] $path" -ForegroundColor Green
+    }
+
+    $env:OPENBLAS_NUM_THREADS = '1'
+    $env:OMP_NUM_THREADS = '1'
+    $env:MKL_NUM_THREADS = '1'
+    $env:PYTHONUTF8 = '1'
+
+    Write-Host "=== PYTHON ENVIRONMENT ===" -ForegroundColor Cyan
+    & $python -c "import sys,numpy,scipy,pandas; print(sys.version); print('NumPy',numpy.__version__); print('SciPy',scipy.__version__); print('Pandas',pandas.__version__)"
+    if ($LASTEXITCODE -ne 0) { throw 'Python dependency check failed.' }
+
+    Write-Host "=== EDRO V8 PAPER REPLAY ===" -ForegroundColor Cyan
+    & $python -X utf8 -u $entry paper
+    if ($LASTEXITCODE -ne 0) { throw 'Replay stopped. Keep the work folder for diagnosis.' }
+
+    Get-ChildItem -LiteralPath $root -File -Filter 'RUN_paper_main_*.zip' |
+        Sort-Object LastWriteTime -Descending |
+        Select-Object -First 1 FullName, Length, LastWriteTime |
+        Format-List
+}
+```
+
+If an existing folder lacks `run8.py`, keep it intact and open the correct checkout. To launch the four local models, go to [step 2](#optional-local-inference).
+
+<details>
+<summary>Linux and macOS · Offline replay</summary>
 
 ```bash
 python3.12 -m venv .venv
@@ -42,16 +127,7 @@ python3.12 -m venv .venv
 .venv/bin/python -X utf8 -u run8.py paper
 ```
 
-**Windows PowerShell**
-
-```powershell
-py -3.12 -m venv .venv
-$py = Join-Path $PWD '.venv\Scripts\python.exe'
-& $py -m pip install -r .\requirements.txt
-if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed' }
-& $py -X utf8 -u .\run8.py paper
-if ($LASTEXITCODE -ne 0) { throw 'Keep the output folder for diagnosis' }
-```
+</details>
 
 The expected terminal status is **`PAPER_PASS`**, followed by the ZIP path and SHA-256 digest. The runner creates a timestamped directory and a sibling ZIP. To choose a new output directory, use `python run8.py paper --out results/check01`. Use a fresh name without an extension.
 
@@ -86,7 +162,7 @@ The order envelope lets each retained menu take its less or more favorable prese
 
 ## Other execution modes
 
-Run `python run8.py --help` for all arguments. The PowerShell wrapper accepts an explicit interpreter, for example `& .\run.ps1 -Mode Paper -Python $py`.
+From the repository root with a local environment, use `& .\.venv\Scripts\python.exe .\run8.py --help`. The optional [run.ps1](run.ps1) wrapper accepts `-Mode Paper -Python .\.venv\Scripts\python.exe`.
 
 | Mode | Additional requirements | Work performed |
 |---|---|---|
@@ -109,23 +185,69 @@ The native campaigns expect the original `EDRO_V5_20261224_164418.zip` in the us
 | Qwen3-4B | Supply two sets of four rubric ratings per candidate |
 | Qwen3-8B | Judge anonymized pairs only after decisions are locked |
 
+### 2. Run or resume the four-model campaign
+
+Use the same checkout as in step 1. This block starts with the paper replay, checks the model files, then runs Mirror and Fresh. The CPU settings match the archived inference configuration. New outputs may differ.
+
 ```powershell
-& $py -X utf8 -u .\run8.py preflight
-if ($LASTEXITCODE -ne 0) { throw 'Check the required files and hashes' }
-& $py -X utf8 -u .\run8.py all --device cpu --layers 0 --run main
-if ($LASTEXITCODE -ne 0) { throw 'Preserve the run directory and cache' }
+& {
+    $ErrorActionPreference = 'Stop'
+    $downloads = Join-Path $env:USERPROFILE 'Downloads'
+    $root = Join-Path $downloads 'EDRO_V8_FINAL'
+    if (Test-Path -LiteralPath '.\run8.py' -PathType Leaf) { $root = $PWD.Path }
+    $python = Join-Path $downloads 'EDRO_V6_AUDIT\.venv\Scripts\python.exe'
+    $localPython = Join-Path $root '.venv\Scripts\python.exe'
+    if (Test-Path -LiteralPath $localPython -PathType Leaf) { $python = $localPython }
+    $entry = Join-Path $root 'run8.py'
+    $v5 = Join-Path $downloads 'EDRO_V5_20261224_164418.zip'
+    $run = 'main'
+
+    foreach ($path in @($entry, $python, $v5)) {
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing file $path" }
+    }
+    Write-Host "=== EDRO V8 FULL CAMPAIGN ===" -ForegroundColor Cyan
+    Write-Host "Working directory $root"
+    & $python -X utf8 -u $entry all `
+        --v5 $v5 `
+        --device cpu `
+        --layers 0 `
+        --run $run
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Campaign interrupted. Preserve the caches and repeat this block.'
+    }
+
+    foreach ($mode in @('mirror', 'fresh')) {
+        $result = Join-Path $root "RUN_${mode}_${run}.zip"
+        Get-Item -LiteralPath $result | Select-Object FullName, Length, LastWriteTime
+        Get-FileHash -LiteralPath $result -Algorithm SHA256
+    }
+}
 ```
+
+**After an interruption**, paste step 2 again with the same folder and `$run`. To generate a separate replication, change `$run = 'main'` to `$run = 'replica02'`. The paper replay always creates a timestamped ZIP. With the default identifier, the two native archives are `RUN_mirror_main.zip` and `RUN_fresh_main.zip`.
 
 The server listens on localhost and loads one model at a time. `--layers 0` keeps inference on CPU. `--device auto` allows a separate CUDA score check when PyTorch and CUDA are available. The judge shares a model family with the scorer.
 
-After interruption, repeat the same command with the same run identifier and configuration. Completed native ZIPs are checked and reused by `all`. To start with a new cache, choose another identifier. Avoid concurrent runs in the same folder. An exhausted generation schedule excludes the menu. A missing verdict stays unknown. Inspect `COMPLETE_WITH_MISSING` and the exclusion log before interpreting results.
+Completed native ZIPs are checked and reused by `all` when the configuration matches. Avoid concurrent runs in the same folder. An exhausted generation schedule excludes the menu. A missing verdict stays unknown. Inspect `COMPLETE_WITH_MISSING` and the exclusion log before interpreting results.
 
 ### Raw-data verification and privacy
 
 [raw_check.py](raw_check.py) checks historical scores against original inputs without inference. For Fresh it requires the original private V7 work directory, including the files omitted from the recorded ZIP.
 
+From the repository root, run the following check against V5. It does not call a model.
+
 ```powershell
-& $py .\raw_check.py mirror "$env:USERPROFILE\Downloads\EDRO_V5_20261224_164418.zip" --csv mirror_check.csv
+& {
+    $ErrorActionPreference = 'Stop'
+    $downloads = Join-Path $env:USERPROFILE 'Downloads'
+    $python = Join-Path $downloads 'EDRO_V6_AUDIT\.venv\Scripts\python.exe'
+    $localPython = Join-Path $PWD '.venv\Scripts\python.exe'
+    if (Test-Path -LiteralPath $localPython -PathType Leaf) { $python = $localPython }
+    $v5 = Join-Path $downloads 'EDRO_V5_20261224_164418.zip'
+    $csv = "mirror_check_$(Get-Date -Format 'yyyyMMdd_HHmmss_fff').csv"
+    & $python -X utf8 -u .\raw_check.py mirror $v5 --csv $csv
+    if ($LASTEXITCODE -ne 0) { throw 'Mirror verification failed.' }
+}
 ```
 
 Keep local caches, generated text, server logs and per-model JSONL files out of version control. New native exports include rubric digits and text fingerprints. Review them before sharing. Respect the source datasets' and models' redistribution terms.
@@ -137,3 +259,4 @@ Keep local caches, generated text, server logs and per-model JSONL files out of 
 - [control.py](control.py) handles the campaign stages and locks. [selftest.py](selftest.py) exercises recovery without model calls.
 - [simulation/](simulation/) contains the PyTorch experiments. [history/](history/) reproduces the earlier audit.
 - [recorded/sources.json](recorded/sources.json) lists the reference inputs. [plots.py](plots.py) and [visuals.py](visuals.py) generate the empirical TeX fragments.
+
