@@ -139,7 +139,3 @@ Keep local caches, generated text, server logs and per-model JSONL files out of 
 - [control.py](control.py) handles the campaign stages and locks. [selftest.py](selftest.py) exercises recovery without model calls.
 - [simulation/](simulation/) contains the PyTorch experiments. [history/](history/) reproduces the earlier audit.
 - [recorded/sources.json](recorded/sources.json) lists the reference inputs. [plots.py](plots.py) and [visuals.py](visuals.py) generate the empirical TeX fragments.
-
-## Citation
-
-Frédy Pokou. *Saturation of label budgets after one logistic calibration step*. Research manuscript and EDRO replication code, version 8, 2026.
